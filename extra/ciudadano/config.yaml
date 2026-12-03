@@ -1,0 +1,38 @@
+# Ciudadano en casa (computadora B). Dueño: Victor.
+# Todo número del extra va aquí. La decisión y el viaje se explican en extra/README.md.
+
+ciudadano:
+  externo_id: "ciudadano-1"
+  sexo: "M"                 # M | H
+  edad: 34
+  interes: 0.6              # interés en la elección, 0 a 1
+  habito: 0.7               # votó en elecciones anteriores, 0 a 1
+  ocupado: [["10:00", "12:30"]]   # horas en que no puede salir (trabajo, comida...)
+  tiene_auto: false
+
+casa:
+  distancia_km: 1.2         # distancia real casa–casilla (Google Maps)
+
+clima:
+  p_lluvia_por_hora: [0.05, 0.05, 0.05, 0.10, 0.15, 0.25, 0.35, 0.35, 0.25, 0.15]  # 8:00 a 17:00, Bernoulli por hora
+
+decision:
+  desde: "08:00"            # primera evaluación
+  cada_min: 30              # se reevalúa cada 30 min simulados
+  cierre: "18:00"           # no sale si no alcanzaría a llegar antes del cierre
+  # P(salir ahora) = logística(b0 + b_interes·interés − b_distancia·km − b_lluvia·lluvia
+  #                            − b_ocupado·ocupado + b_habito·hábito − b_sismo·sismo)
+  b0: -4.5
+  b_interes: 2.0
+  b_distancia: 0.4          # por km
+  b_lluvia: 1.0
+  b_ocupado: 3.0
+  b_habito: 1.5
+  b_sismo: 2.0              # si ya tembló, sale menos
+
+viaje:                      # tiempo lognormal: media = distancia / velocidad (+ espera), desv = cv × media
+  max_caminar_km: 1.5       # más lejos (o con lluvia) toma camión o auto
+  factor_lluvia: 1.15
+  caminar: {velocidad_kmh: 4.5, cv: 0.20}
+  camion: {velocidad_kmh: 15, cv: 0.30, espera_min: {media: 10, desv: 6}}
+  auto: {velocidad_kmh: 25, cv: 0.25, estacionar_min: 3}

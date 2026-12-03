@@ -1,0 +1,184 @@
+# Parámetros de la simulación. Dueño: Nestor.
+# Datos reales: casilla elegida con analysis/datos_ine.py; fuentes en datos/casilla_real.md.
+
+casilla:
+  seccion: "14-3021"         # entidad-sección (INE)
+  tipo: "basica"            # basica | contigua  (143021B0100)
+  lista_nominal: 686        # cómputos 2024
+  participacion: 0.5671   # cómputos 2024: total de votos / lista nominal
+  factor_llegadas: 1.023      # llegan más de los que votan (abandonos, no en lista...); lo calibra analysis/validacion.py
+  inicio_sim: "07:30"       # llegada de funcionarios
+  apertura: "08:00"
+  cierre: "18:00"
+  mamparas: 2
+
+# Peso relativo de llegadas por hora (8:00 a 17:00). Se normaliza solo.
+# SUPUESTO: forma típica con pico a media mañana (el INE no publica llegadas por hora). Nestor la ajusta si consigue datos.
+perfil_llegadas: [0.06, 0.10, 0.13, 0.13, 0.11, 0.09, 0.09, 0.10, 0.10, 0.09]
+
+poblacion:                  # lista nominal de la sección por sexo y edad (DERFE, 6 jun 2024)
+  p_mujer: 0.4963
+  grupos_edad:
+    "18-29": 0.293
+    "30-44": 0.3286
+    "45-64": 0.2873
+    "65+": 0.0912
+  p_discapacidad: 0.03
+
+# Probabilidad de voto por candidatura (votos válidos de la casilla, cómputos 2024).
+partidos:
+  SHEINBAUM: 0.3708
+  GALVEZ: 0.4334
+  MAYNEZ: 0.1932
+  NO_REGISTRADOS: 0.0026
+# Voto según el perfil del elector (casilla/voto.py). La composición dice qué % de los simpatizantes
+# de cada candidatura está en cada grupo; con eso cada grupo tiene una afinidad distinta, y la base se
+# recalibra para que el total de la casilla siga siendo el real.
+# Fuente: Espinoza, Meléndez y Zanotti (2024), "Perfil votante en las elecciones presidenciales en México 2024",
+# Fundación Friedrich Ebert, Tabla 2 (encuesta preelectoral Ultra-Lab, 22–28 may 2024, n = 1400).
+# Supuesto: el perfil nacional de los simpatizantes aplica a esta casilla.
+voto_por_perfil:
+  activo: true
+  propension_encuesta: {SHEINBAUM: 0.61, GALVEZ: 0.17, MAYNEZ: 0.19}   # para ponderar el promedio de la encuesta
+  composicion_sexo:
+    M: {SHEINBAUM: 51.8, GALVEZ: 51.9, MAYNEZ: 53.3}
+    H: {SHEINBAUM: 48.2, GALVEZ: 48.1, MAYNEZ: 45.7}
+  composicion_edad:
+    "18-24": {SHEINBAUM: 20.3, GALVEZ: 16.5, MAYNEZ: 27.8}
+    "25-34": {SHEINBAUM: 25.5, GALVEZ: 17.0, MAYNEZ: 23.4}
+    "35-44": {SHEINBAUM: 16.6, GALVEZ: 17.9, MAYNEZ: 15.4}
+    "45-54": {SHEINBAUM: 16.9, GALVEZ: 19.8, MAYNEZ: 17.2}
+    "55-64": {SHEINBAUM: 11.3, GALVEZ: 17.9, MAYNEZ: 11.9}
+    "65+": {SHEINBAUM: 9.43, GALVEZ: 10.9, MAYNEZ: 4.41}
+p_voto_nulo: 0.0154        # cómputos 2024
+
+tiempos:                    # en segundos
+  identificacion: {media: 60, desv: 25}            # lognormal
+  mampara: {media: 90, cv: 0.40, factor_65mas: 1.4} # gamma
+  urna_y_tinta: {media: 20, desv: 8}               # lognormal
+  salida: 20
+  retraso_suplente: {media: 600, desv: 300}        # lognormal, por funcionario ausente
+
+paciencia_min: {forma: 2.0, escala: 35}            # weibull, minutos
+
+# Reglas de decisión de los funcionarios (Paul). Umbrales con histéresis: se activan
+# al pasar "activar" y se desactivan al bajar de "desactivar", para que no parpadeen.
+mesa:
+  normales_entre_prioritarios: 2     # 1 de cada 3 atendidos puede ser prioritario (0 = siempre al frente)
+  apoyo_escrutador: {activar: 8, desactivar: 3, factor_identificacion: 0.75}
+  apuro_secretario: {activar: 12, desactivar: 5, factor_identificacion: 0.85}
+
+representantes:
+  n: 2                               # representantes de partido acreditados
+  p_asiste: 0.7                      # cada uno se presenta con esta probabilidad
+  protestas_por_hora: 0.05           # tasa base (Poisson); se multiplica por 'long_line_factor' si la fila pasa de 'fila_molesta'
+  fila_molesta: 10
+  long_line_factor: 2                # protest rate multiplier while the line is longer than fila_molesta
+  protesta_min: {media: 4, desv: 2}  # lognormal: tiempo que el presidente atiende el escrito
+  p_pide_reconteo: 0.10              # al terminar el segundo conteo
+
+llegadas_en_suspension:
+  p_esperar: 0.6                     # el elector que llega a una casilla suspendida espera; si no, se va
+
+eventos:
+  p_funcionario_ausente: 0.10
+  p_no_en_lista: 0.02
+  p_desmayo: 0.002
+  desmayo_atencion_min: {media: 10, desv: 4}       # lognormal
+
+sismo:
+  activo: true
+  ventana: ["09:00", "17:00"]                      # hora uniforme dentro de la ventana
+  intensidad: {leve: 0.50, moderado: 0.35, fuerte: 0.15}
+  suspension_min:                                  # lognormal por intensidad
+    leve: {media: 15, desv: 5}
+    moderado: {media: 35, desv: 10}
+    fuerte: {media: 75, desv: 20}
+  p_danio_materiales_fuerte: 0.30                  # sismo fuerte daña mamparas o urna
+  reposicion_materiales_min: {media: 20, desv: 8}  # lognormal, se suma a la suspensión
+  p_reubicar_si_danio: 0.25                        # el salón no es seguro: la casilla se cambia de lugar
+  reubicacion_min: {media: 40, desv: 15}           # lognormal, se suma a la suspensión
+  p_regresar_base: 0.85
+  escala_desanimo_min: 60                          # mientras más esperó, menos regresa
+
+robo_urnas:
+  probabilidad: 0.05                               # por jornada
+  p_durante_votacion: 0.7                          # si no, ocurre en el traslado del paquete
+  ventana: ["10:00", "17:00"]
+  suspension_min: {media: 60, desv: 20}
+  p_reanudar: 0.5                                  # presidente reanuda con urna de reemplazo
+  p_roban_boletas: 0.3                             # también se llevan las boletas sin usar: no se puede reanudar
+
+escrutinio:                                        # gamma por etapa (media = s por boleta × boletas)
+  seg_por_sobrante: 1.5                            # cancelar: dos rayas por boleta no usada
+  abrir_urna_min: {media: 3, desv: 1}              # lognormal
+  seg_por_boleta_clasificar: 3
+  seg_por_boleta_contar: 1.5                       # se cuenta dos veces
+  cv: 0.20
+  p_discrepancia: 0.15                             # los dos conteos no cuadran -> reconteo
+acta_min: {media: 25, desv: 8}
+prep:
+  captura_min: {media: 10, desv: 4}
+  p_falla_senal: 0.10
+  p_falla_senal_tras_sismo: 0.40
+  reintento_min: {media: 8, desv: 3}
+traslado_min: {media: 30, desv: 10}
+
+# Fila: dentro del salón solo caben la persona en la mesa y la siguiente; el resto espera en el patio
+# frente a la puerta (ahí le llueve y le da el sol).
+fila_interior: 2
+
+# --------------------------------------------------------------------------- clima (casilla/clima.py)
+# Jornada del 2 de junio en Guadalajara: temporada de lluvias (tormentas por la tarde) y calor a mediodía.
+# Cada fenómeno se sortea al crear el modelo con la misma semilla, igual que el sismo.
+clima:
+  activo: true
+  lluvia:
+    probabilidad: 0.35                             # por jornada (junio: SMN ~10-12 días con lluvia)
+    ventana: ["12:00", "17:30"]                    # hora de inicio uniforme
+    intensidad: {ligera: 0.6, fuerte: 0.4}
+    duracion_min:                                  # lognormal por intensidad
+      ligera: {media: 45, desv: 20}
+      fuerte: {media: 60, desv: 25}
+    factor_llegadas: {ligera: 0.6, fuerte: 0.25}   # la tasa de llegadas se multiplica mientras llueve
+    p_reponen: 0.7                                 # de los que no llegaron por la lluvia, cuántos vienen después
+    reposicion_min: 60                             # los que reponen llegan repartidos en esta ventana tras la lluvia
+    factor_paciencia_afuera: {ligera: 0.75, fuerte: 0.5}  # en el patio la paciencia rinde menos
+    p_tormenta_si_fuerte: 0.5                      # lluvia fuerte con rayos (puede provocar apagón)
+  inundacion:
+    p_si_lluvia_fuerte: 0.25                       # se encharca la calle y entra agua al salón
+    retraso_min: {media: 25, desv: 10}             # lognormal desde que empieza la lluvia
+    suspension_min: {media: 30, desv: 10}          # lognormal: se suben materiales y se saca el agua
+  apagon:
+    probabilidad: 0.08                             # por jornada, sin tormenta
+    p_si_tormenta: 0.5
+    ventana: ["08:00", "20:00"]
+    duracion_min: {media: 40, desv: 20}            # lognormal
+    factor_identificacion: 1.3                     # buscar en la lista con linterna es más lento
+    factor_escrutinio: 1.25                        # contar con la luz del celular
+    p_falla_senal_prep: 0.6                        # sin luz se cae el internet del lugar
+  calor:
+    probabilidad: 0.30                             # ola de calor (junio, Jalisco)
+    ventana: ["11:30", "14:30"]
+    duracion_min: {media: 150, desv: 40}           # lognormal; la lluvia la corta
+    factor_desmayo: 4                              # golpe de calor: más desmayos
+    factor_paciencia_afuera: 0.8
+
+# --------------------------------------------------------------------------- otros eventos aleatorios
+propaganda:                                        # vehículo con perifoneo cerca de la casilla (prohibido)
+  probabilidad: 0.30
+  ventana: ["09:00", "17:00"]
+  atencion_min: {media: 6, desv: 3}                # lognormal: el presidente pide que se retire
+
+grupo:                                             # familia o vecinos que llegan juntos en una camioneta
+  probabilidad: 0.6
+  ventana: ["09:30", "14:00"]
+  tamano: [4, 9]                                   # uniforme entero
+  # Se descuentan de las llegadas que siguen: el total esperado de la jornada no cambia.
+
+# --------------------------------------------------------------------------- pronósticos (casilla/pronosticos.py)
+# Votos por intervalo como serie de tiempo; se comparan 4 métodos (Recursos/Series de tiempo.png).
+pronosticos:
+  intervalo_min: 15
+  k_movil: 3                                       # promedio móvil de k periodos
+  alfa: 0.3                                        # suavización exponencial, alfa en (0, 1)

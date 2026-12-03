@@ -1,0 +1,10 @@
+mesa==3.5.2
+numpy
+pandas
+pyyaml
+fastapi
+uvicorn
+httpx
+matplotlib
+pytest
+openpyxl          # leer los Excel del INE (analysis/datos_ine.py)
