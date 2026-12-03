@@ -19,7 +19,7 @@ Simulación de una jornada electoral en una casilla real del INE: electores, pre
 | `docs/` | Justificación de distribuciones, reporte | Todos |
 | `unity/` | Proyecto de Unity y scripts iniciales | Nicole (personajes, animaciones y escena del extra: Tania) |
 | `blender/` | Archivos .blend y exportes FBX | Lepe (personajes: Tania) |
-| `extra/` | Ciudadano en casa (EXPO INGENIERÍAS) | Victor |
+| `extra/` | Ciudadano en casa (computadora B) | Victor |
 
 ## Correr rápido
 
